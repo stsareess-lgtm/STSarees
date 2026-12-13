@@ -7,7 +7,10 @@ export function checkoutAuthFailureMessage(raw: unknown): string | null {
     /sign in|session|auth|sub claim|unauthorized|jwt|invalid claim/i.test(
       text,
     ) ||
-    /omitted in production/i.test(text)
+    /omitted in production/i.test(text) ||
+    /invalid server actions|forwarded-host|x-forwarded-host|\bdigest\b/i.test(
+      text,
+    )
   ) {
     return "Your login session expired. Please sign out, sign in again, then retry checkout — or continue as guest.";
   }

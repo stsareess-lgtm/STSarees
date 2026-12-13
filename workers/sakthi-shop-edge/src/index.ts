@@ -219,10 +219,12 @@ async function fetchOrigin(
   host: string,
 ): Promise<Response> {
   const outbound = new URL(incoming.pathname + incoming.search, ORIGIN);
-  const headers = copyHeaders(request.headers, {
-    "X-Forwarded-Host": WWW,
-    "X-Forwarded-Proto": "https",
-  });
+  const headers = copyHeaders(request.headers);
+  // Drop any inbound forwarded host/proto so Vercel CSRF sees the shop host.
+  headers.delete("x-forwarded-host");
+  headers.delete("x-forwarded-proto");
+  headers.set("X-Forwarded-Host", WWW);
+  headers.set("X-Forwarded-Proto", "https");
   headers.delete("accept-encoding");
 
   const init: RequestInit & { cf?: RequestInitCfProperties } = {

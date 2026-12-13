@@ -69,7 +69,13 @@ function redirectStrayOAuthToCallback(
 
 /** Keep storefront on the canonical custom domain (www) for Cashfree whitelisting. */
 function redirectToCanonicalHost(request: NextRequest): NextResponse | null {
-  const hostHeader = request.headers.get("host") ?? "";
+  // Prefer X-Forwarded-Host from sakthi-shop-edge so the proxied Vercel origin
+  // is treated as the public shop host (avoids host mismatch loops).
+  const forwarded = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const hostHeader = forwarded || request.headers.get("host") || "";
   const host = hostHeader.split(":")[0]?.toLowerCase() ?? "";
   if (
     !host ||

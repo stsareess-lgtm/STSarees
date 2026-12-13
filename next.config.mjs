@@ -100,6 +100,15 @@ const nextConfig = {
     ],
   },
   experimental: {
+    // Allow Server Actions from the public shop hosts and the Vercel
+    // production alias (shop-edge proxies www → st-sarees.vercel.app).
+    serverActions: {
+      allowedOrigins: [
+        "sakthitextile.com",
+        "www.sakthitextile.com",
+        "st-sarees.vercel.app",
+      ],
+    },
     serverComponentsExternalPackages: ["@aws-sdk/client-s3", "sharp"],
     // Always refetch dynamic routes (e.g. admin dashboard) when navigating
     // back to them, instead of replaying the stale client Router Cache.

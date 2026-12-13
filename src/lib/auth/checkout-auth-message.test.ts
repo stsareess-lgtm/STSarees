@@ -12,6 +12,17 @@ describe("checkoutAuthFailureMessage", () => {
     ).toMatch(/sign out/i);
   });
 
+  it("maps Server Actions host / CSRF failures", () => {
+    expect(
+      checkoutAuthFailureMessage(new Error("Invalid Server Actions request.")),
+    ).toMatch(/sign out/i);
+    expect(
+      checkoutAuthFailureMessage(
+        "`x-forwarded-host` header with value `st-sarees.vercel.app` does not match `origin`",
+      ),
+    ).toMatch(/sign out/i);
+  });
+
   it("leaves normal checkout errors alone", () => {
     expect(checkoutAuthFailureMessage("Cashfree order creation failed")).toBe(
       null,
