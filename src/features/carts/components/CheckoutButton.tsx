@@ -16,6 +16,7 @@ import { isBulkOrderQuantity } from "@/features/carts/constants/bulkOrder";
 import { useAuth } from "@/providers/AuthProvider";
 import { useBulkOrderGuardConfig } from "@/providers/BulkOrderGuardProvider";
 import { fetchWithTimeout } from "@/lib/network/fetchWithTimeout";
+import { checkoutAuthFailureMessage } from "@/lib/auth/checkout-auth-message";
 
 type CheckoutButtonProps = React.ComponentProps<typeof Button> & {
   order: CartItems;
@@ -73,7 +74,9 @@ function CheckoutButton({
     try {
       await startCheckout({
         order,
-        guest,
+        // If the client still has a stale user object, prefer guest when the
+        // shipping address was saved without an account (broken session path).
+        guest: guest || !user?.id,
         shipping,
         promoCode: promoCode ?? null,
         onProgress: beginProgress,
@@ -81,12 +84,13 @@ function CheckoutButton({
       clearCheckoutAddressDraft();
     } catch (err) {
       clearProgress();
+      const raw = err instanceof Error ? err.message : "Please try again.";
       toast({
         title: "Checkout failed",
-        description: err instanceof Error ? err.message : "Please try again.",
+        description: checkoutAuthFailureMessage(raw) ?? raw,
         variant: "destructive",
       });
-      throw err;
+      // Do not rethrow — production would show Next's redacted Server Components page.
     } finally {
       setIsLoading(false);
     }

@@ -101,28 +101,39 @@ export async function POST(request: Request) {
 
   if (!checkout.guest) {
     if (!user) {
-      return NextResponse.json(
-        { message: "Sign in required for account checkout." },
-        { status: 401 },
-      );
-    }
+      // Dead/stale auth cookie: allow checkout if the address is guest-owned.
+      const [guestOwned] = await db
+        .select({ id: address.id, userProfileId: address.userProfileId })
+        .from(address)
+        .where(eq(address.id, checkout.shipping.addressId))
+        .limit(1);
+      if (!guestOwned || guestOwned.userProfileId) {
+        return NextResponse.json(
+          {
+            message:
+              "Your login session expired. Please sign out, sign in again, then retry — or checkout as guest.",
+          },
+          { status: 401 },
+        );
+      }
+    } else {
+      const [ownedAddress] = await db
+        .select({ id: address.id })
+        .from(address)
+        .where(
+          and(
+            eq(address.id, checkout.shipping.addressId),
+            eq(address.userProfileId, user.id),
+          ),
+        )
+        .limit(1);
 
-    const [ownedAddress] = await db
-      .select({ id: address.id })
-      .from(address)
-      .where(
-        and(
-          eq(address.id, checkout.shipping.addressId),
-          eq(address.userProfileId, user.id),
-        ),
-      )
-      .limit(1);
-
-    if (!ownedAddress) {
-      return NextResponse.json(
-        { message: "Invalid shipping address for this account." },
-        { status: 403 },
-      );
+      if (!ownedAddress) {
+        return NextResponse.json(
+          { message: "Invalid shipping address for this account." },
+          { status: 403 },
+        );
+      }
     }
   }
 

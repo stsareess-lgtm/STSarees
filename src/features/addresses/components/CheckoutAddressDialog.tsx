@@ -31,6 +31,7 @@ import {
   savingAddressProgress,
 } from "@/features/checkout/checkout-progress";
 import CheckoutTermsNotice from "@/components/layouts/CheckoutTermsNotice";
+import { checkoutAuthFailureMessage } from "@/lib/auth/checkout-auth-message";
 
 type Props = {
   open: boolean;
@@ -142,9 +143,10 @@ export function CheckoutAddressDialog({
       onOpenChange(false);
     } catch (err) {
       onCheckoutError?.();
+      const raw = err instanceof Error ? err.message : "Please try again.";
       toast({
         title: "Checkout failed",
-        description: err instanceof Error ? err.message : "Please try again.",
+        description: checkoutAuthFailureMessage(raw) ?? raw,
         variant: "destructive",
       });
     } finally {
@@ -165,12 +167,13 @@ export function CheckoutAddressDialog({
       onOpenChange(false);
     } catch (err) {
       onCheckoutError?.();
+      const raw = err instanceof Error ? err.message : "Please try again.";
       toast({
         title: "Checkout failed",
-        description: err instanceof Error ? err.message : "Please try again.",
+        description: checkoutAuthFailureMessage(raw) ?? raw,
         variant: "destructive",
       });
-      throw err;
+      // Do not rethrow — avoids Next production "Server Components" error page.
     } finally {
       setIsSubmitting(false);
     }

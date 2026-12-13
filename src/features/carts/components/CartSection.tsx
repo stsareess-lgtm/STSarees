@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import type { CartPagePrefetch } from "@/lib/storefront/cart-server";
 import type { User } from "@supabase/supabase-js";
@@ -20,7 +21,15 @@ function CartSection({
   prefetchedProductIds,
 }: CartSectionProps) {
   const { user: clientUser } = useAuth();
-  const activeUserId = clientUser?.id ?? serverUserId ?? null;
+  const [authReady, setAuthReady] = useState(false);
+  useEffect(() => {
+    setAuthReady(true);
+  }, []);
+  // After client auth hydrates, never keep a fake "logged in" cart from SSR when
+  // the browser session is dead (missing sub claim) — that broke checkout.
+  const activeUserId = authReady
+    ? clientUser?.id ?? null
+    : clientUser?.id ?? serverUserId ?? null;
 
   if (activeUserId) {
     const user: User =

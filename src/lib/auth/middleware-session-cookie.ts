@@ -129,14 +129,25 @@ export function clearSupabaseAuthCookiesOnResponse(
   request: NextRequest,
   response: NextResponse,
 ): void {
+  const host = request.nextUrl.hostname.toLowerCase();
+  const domains = new Set<string | undefined>([undefined]);
+  if (host === "www.sakthitextile.com" || host === "sakthitextile.com") {
+    domains.add("sakthitextile.com");
+    domains.add(".sakthitextile.com");
+    domains.add("www.sakthitextile.com");
+  }
+
   for (const cookie of request.cookies.getAll()) {
     if (!isSupabaseAuthCookieName(cookie)) continue;
 
-    response.cookies.set({
-      name: cookie.name,
-      value: "",
-      path: "/",
-      maxAge: 0,
-    });
+    for (const domain of domains) {
+      response.cookies.set({
+        name: cookie.name,
+        value: "",
+        path: "/",
+        maxAge: 0,
+        ...(domain ? { domain } : {}),
+      });
+    }
   }
 }

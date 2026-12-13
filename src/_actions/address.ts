@@ -74,14 +74,21 @@ export async function createShippingAddress(
   userId?: string | null,
   options?: { setAsDefault?: boolean },
 ) {
+  const sessionUser = await getSessionUser();
   let resolvedUserId = userId;
   if (resolvedUserId === undefined) {
-    const user = await getSessionUser();
-    resolvedUserId = user?.id ?? null;
+    resolvedUserId = sessionUser?.id ?? null;
+  }
+
+  // Client may still think the shopper is signed in while the server session
+  // cookie is dead (missing sub / expired). Fall back to guest address so
+  // checkout can continue instead of a redacted production error page.
+  if (resolvedUserId && (!sessionUser || sessionUser.id !== resolvedUserId)) {
+    resolvedUserId = null;
   }
 
   const isAccountAddress = Boolean(resolvedUserId);
-  if (isAccountAddress) {
+  if (isAccountAddress && resolvedUserId) {
     await requireUserId(resolvedUserId);
   }
 

@@ -263,12 +263,27 @@ export const SupabaseAuthProvider: React.FC<SupabaseAuthProviderProps> = ({
     try {
       const supabase = createClient();
 
-      void supabase.auth.getSession().then(({ data }) => {
+      // Validate with getUser — getSession alone can keep a dead cookie that
+      // breaks checkout Server Actions ("missing sub claim").
+      void supabase.auth.getUser().then(async ({ data, error }) => {
         if (cancelled) return;
-        setSession(data.session ?? null);
-        if (data.session?.user) {
-          setUser(data.session.user);
+        if (error || !data.user) {
+          setSession(null);
+          setUser(null);
+          sawLoggedOutInThisRuntimeRef.current = true;
+          if (error) {
+            try {
+              await supabase.auth.signOut({ scope: "local" });
+            } catch {
+              // Ignore — cookies may already be unusable.
+            }
+          }
+          return;
         }
+        setUser(data.user);
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (cancelled) return;
+        setSession(sessionData.session ?? null);
       });
 
       const authChange = supabase.auth.onAuthStateChange((_event, session) => {
